@@ -49,7 +49,20 @@ const openaiPool = poolFromEnv(env, ['T1', 'OPENAI_API_KEY'])
  *  - 전공 뱅크가 근거를 찾아낸 질문 → 그 자체가 "전공 질문"이라는 신호다
  *  - 자료를 그림으로 읽는 질문 → 페이지를 알아보는 일은 작은 모델에 버겁다
  */
-const proPool = poolFromEnv(env, ['S1'])
+/**
+ * 유료 키를 쓸 것인가. **기본은 끈다 (2026-08-14).**
+ *
+ * 해커톤이 끝나 유료 호출을 멈춘다. 키는 .env 에 그대로 두되 코드가 부르지 않는다 —
+ * 지우면 나중에 되살릴 때 다시 발급받아야 한다.
+ *
+ * 되살리려면 .env 에 `USE_PAID=1` 한 줄이면 된다. 코드는 안 고쳐도 된다.
+ *
+ * ⚠️ 끄면 같이 사라지는 것들:
+ *   · 구글 검색 근거 — 무료 키로 켜면 호출 자체가 거절당한다 (아래 search 조건)
+ *   · 자료 읽기·요약·퀴즈가 3.7-flash 대신 3.5-flash-lite 로 돈다
+ */
+const USE_PAID = String(env.USE_PAID || process.env.USE_PAID || '') === '1'
+const proPool = USE_PAID ? poolFromEnv(env, ['S1']) : null
 
 const MODELS = {
   gemini: env.MODEL_GEMINI || 'gemini-3.5-flash-lite',

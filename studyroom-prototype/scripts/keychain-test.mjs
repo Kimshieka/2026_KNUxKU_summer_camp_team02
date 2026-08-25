@@ -11,7 +11,16 @@ const { handleChat, loadEnv } = await import(R + '/server/chat.mjs')
  * 예전엔 'gemini-3.6-flash' 라고 적어 뒀는데, 모델을 3.7 로 올리자 **이 검사만** 빨갛게 됐다.
  * 검사가 확인해야 할 것은 "어떤 모델이냐"가 아니라 **"상위 자리에 상위 모델이 오느냐"** 다.
  */
-const PRO_MODEL = (loadEnv().MODEL_PRO || 'gemini-3.7-flash')
+const PRO_MODEL = loadEnv().MODEL_PRO || 'gemini-3.7-flash'
+
+/**
+ * 유료 키를 쓰는 정책인가 (chat.mjs 의 USE_PAID 와 같은 규칙).
+ *
+ * 해커톤이 끝나 기본은 꺼져 있다. 꺼져 있으면 [3][4][5] 는 성립하지 않는 검사라
+ * 건너뛰고, 대신 **S1 이 어디에도 안 나온다**는 것을 확인한다.
+ * 검사를 지우지 않고 남겨 두는 이유는 USE_PAID=1 로 되돌렸을 때 그대로 살아나야 해서다.
+ */
+const PAID_ON = String(loadEnv().USE_PAID || process.env.USE_PAID || '') === '1'
 
 const env = loadEnv()
 const byKey = new Map()
@@ -57,6 +66,7 @@ T('두 번 시도', log.length, 2)
 T('둘 다 무료', log.every((l) => FREE.includes(l.split('/')[0])), true)
 T('여전히 무료 경로', r.meta.route, 'free')
 
+if (PAID_ON) {
 console.log('[3] 무료가 전부 소진되면 → S1 으로, 모델은 그대로 3.5-flash-lite')
 mock(FREE)
 r = await ask('F5')
@@ -81,13 +91,22 @@ T('그다음 무료', FREE.includes(log[log.length - 1].split('/')[0]), true)
 T('값싼 모델로 내려감', log[log.length - 1].split('/')[1], 'gemini-3.5-flash-lite')
 T('내려감 표시', r.meta.route, 'pro-down')
 
+} else {
+  console.log('[3~5] 유료 키가 꺼져 있어 건너뜀 — 대신 S1 이 안 불리는지 본다')
+  mock([])
+  r = await ask('F6') // 지능이 필요한 자리인데도
+  T('S1 을 부르지 않는다', log.some((l) => l.split('/')[0] === 'S1'), false)
+  T('무료 키로 답한다', FREE.includes(log[0].split('/')[0]), true)
+  T('모델은 값싼 쪽', log[0].split('/')[1], 'gemini-3.5-flash-lite')
+}
+
 console.log('[6] 같은 키를 두 번 시도하지 않는다')
 mock(FREE)
 await ask('F5')
 T('중복 없음', new Set(log).size, log.length)
 
 console.log('[7] 전부 죽으면 오류를 낸다 (조용히 성공한 척하지 않는다)')
-mock([...FREE, 'S1'])
+mock(PAID_ON ? [...FREE, 'S1'] : [...FREE])
 let threw = null
 try { await ask('F5') } catch (e) { threw = e.status }
 T('오류 던짐', threw, 429)

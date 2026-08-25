@@ -43,6 +43,14 @@ export function collectInput(sessionId) {
   const msgs = db.getMessages(sessionId) || []
   const docs = db.getDocuments() || []
   const points = db.getStudyPoints(sessionId) || []
+  /**
+   * 오늘 푼 문제. **틀린 것이 맞은 것보다 중요하다.**
+   *
+   * 결과는 db 에 쌓이고 있었는데 요약이 그걸 읽지 않았다. 그래서 정리가
+   * "오늘 다룬 것"에 머물렀다. 정작 남겨야 할 것은 **오늘 못 맞힌 것**인데.
+   */
+  const quiz = db.getQuizResults(sessionId) || []
+  const wrong = quiz.filter((q) => !q.is_correct)
 
   const talk = msgs
     .filter((m) => m.kind !== 'file')
@@ -55,7 +63,14 @@ export function collectInput(sessionId) {
   const mine = docs.filter((d) => d.session_id === sessionId)
   const docText = mine.map((d) => `[자료 "${d.name}"]\n${d.text.slice(0, 6000)}`).join('\n\n')
 
-  const text = [talk.join('\n'), docText, points.map((p) => `· ${p.text}`).join('\n')]
+  const quizText = quiz.length
+    ? `[오늘 푼 문제]\n` +
+      quiz
+        .map((q) => `${q.is_correct ? '맞음' : '**틀림**'} — ${q.question} (고른 답: ${q.user_answer})`)
+        .join('\n')
+    : ''
+
+  const text = [talk.join('\n'), docText, points.map((p) => `· ${p.text}`).join('\n'), quizText]
     .filter(Boolean)
     .join('\n\n')
 
@@ -67,6 +82,8 @@ export function collectInput(sessionId) {
     userTurns,
     scale: contentScale(chars),
     text,
+    /** 틀린 문제 — 호출부가 모델에게 따로 강조한다 */
+    wrong,
     why: enough
       ? ''
       : userTurns < MIN_USER_TURNS && !mine.length
@@ -143,7 +160,19 @@ export async function ensureReview(sessionId, seat) {
       turns: [],
       message:
         `아래는 오늘 스터디룸에서 오간 대화와 자료야. 여기 실제로 나온 것만 정리해줘.\n` +
-        `분량 기준은 "${input.scale}".\n\n${input.text.slice(0, 24000)}`,
+        `분량 기준은 "${input.scale}".\n` +
+        /**
+         * 틀린 문제를 따로 짚어 준다.
+         *
+         * 재료에 섞어 넣기만 하면 모델이 "오늘 다룬 것"을 고르게 정리한다.
+         * 복습에서 정작 필요한 건 **못 맞힌 쪽**이라, 어디를 두껍게 쓸지 명시한다.
+         */
+        (input.wrong?.length
+          ? `\n오늘 **틀린 문제**가 ${input.wrong.length}개 있어. ` +
+            `그 문제가 묻던 개념은 반드시 "공부한 개념"에 넣고, 왜 헷갈리는지까지 적어줘. ` +
+            `심화 학습 포인트도 거기서 출발해줘.\n`
+          : '') +
+        `\n${input.text.slice(0, 24000)}`,
     })
     const parsed = validateReview(JSON.parse(r?.text || 'null'))
     if (!parsed) return { state: 'empty', why: '정리할 개념을 찾지 못했어요' }

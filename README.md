@@ -1,6 +1,21 @@
-# 2026_KNUxKU_summer_camp_team02
+# Alongside: 곁에 있는 AI 학습 동료
 
-강원대x고려대 Summer Agentic AI 심화 몰입 캠프 2팀 레포지토리입니다.
+> 강원대x고려대 Summer Agentic AI 심화 몰입 캠프 2팀 (2026.08) · 원본: [nxtcloud-edu/2026_KNUxKU_summer_camp_team02](https://github.com/nxtcloud-edu/2026_KNUxKU_summer_camp_team02)
+
+## 🏆 성과
+
+- **팀 프로젝트 1위 · Best Agentic Innovator상(혁신상)**
+- **학술 포스터 발표**: *Alongside: A Multi-Agent AI Study Companion with On-Device Attention Sensing and Voice-Only Interaction* (공동저자 5인 중 3저자, 인문사회 디지털 융합인재양성사업단·한국연구재단 지원)
+  - 사용자 설문(n=11, 7점 척도)에서 함께 공부하는 느낌, 복귀 도움, 질문 빈도 증가 항목 모두 평균 6.0점 이상
+
+## 내가 맡은 부분 (김규태, @Kimshieka)
+
+- **홈 화면**: 학습 계획 달력, 지난 날짜의 계획은 수정할 수 없게 잠금
+- **대기 화면 PDF 업로드**: 학습 자료를 올리면 스터디룸 입장 후 AI 동료들이 그 자료를 근거로 답하도록 연결
+- **상점 페이지**: AI 동료 캐릭터를 고르고 구매하는 화면
+- 화면 전반의 반응형 디자인과 UI 개선
+
+---
 
 ---
 
